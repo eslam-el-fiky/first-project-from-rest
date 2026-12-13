@@ -52,7 +52,9 @@ app.get('/health', (req, res) => {
   res.json({ status: 'ok' });
 });
 
-const imagesPath = path.join(__dirname, 'images');
+const imagesPath = process.env.VERCEL
+  ? '/tmp/rest-images'
+  : path.join(__dirname, 'images');
 fs.mkdirSync(imagesPath, { recursive: true });
 
 const fileStorage = multer.diskStorage({
