@@ -17,13 +17,6 @@ const frontendOrigins = process.env.FRONTEND_URL
   ? process.env.FRONTEND_URL.split(',').map(origin => origin.trim())
   : '*';
 
-if (!mongoUri) {
-  throw new Error('MONGODB_URI must be set in the backend environment.');
-}
-if (!jwtSecret) {
-  throw new Error('JWT_SECRET must be set in the backend environment.');
-}
-
 app.use((req, res, next) => {
   const origin = req.headers.origin;
   const isAllowedOrigin =
@@ -49,7 +42,13 @@ app.use((req, res, next) => {
 });
 
 app.get('/health', (req, res) => {
-  res.json({ status: 'ok' });
+  const dbStates = ['disconnected', 'connected', 'connecting', 'disconnecting'];
+  res.json({
+    status: 'ok',
+    database: dbStates[mongoose.connection.readyState] || 'unknown',
+    mongoConfigured: Boolean(process.env.MONGODB_URI),
+    jwtConfigured: Boolean(process.env.JWT_SECRET)
+  });
 });
 
 const imagesPath = process.env.VERCEL
