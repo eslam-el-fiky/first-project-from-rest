@@ -2,6 +2,7 @@ import React from 'react';
 
 import Button from '../../Button/Button';
 import Image from '../../Image/Image';
+import { getImageUrl } from '../../../util/api';
 import './Post.css';
 
 const post = props => (
@@ -13,7 +14,7 @@ const post = props => (
       <h1 className="post__title">{props.title}</h1>
     </header>
     <div className="post__image">
-      <Image imageUrl={`http://localhost:8080/${props.image}`} contain />
+      <Image imageUrl={getImageUrl(props.image)} contain />
     </div>
     <div className="post__content">{props.content}</div>
     <div className="post__actions">

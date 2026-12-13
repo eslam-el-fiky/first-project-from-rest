@@ -1,8 +1,6 @@
 const path = require('path');
-const dns = require('dns');
 const fs = require('fs');
 
-dns.setServers(['1.1.1.1', '8.8.8.8']);
 const express = require('express');
 const bodyParser = require('body-parser');
 const mongoose = require('mongoose');
@@ -15,6 +13,9 @@ const app = express();
 const mongoUri = process.env.MONGODB_URI;
 const jwtSecret = process.env.JWT_SECRET;
 const port = process.env.PORT || 8080;
+const frontendOrigins = process.env.FRONTEND_URL
+  ? process.env.FRONTEND_URL.split(',').map(origin => origin.trim())
+  : '*';
 
 if (!mongoUri) {
   throw new Error('MONGODB_URI must be set in the backend environment.');
@@ -24,7 +25,18 @@ if (!jwtSecret) {
 }
 
 app.use((req, res, next) => {
-  res.setHeader('Access-Control-Allow-Origin', '*');
+  const origin = req.headers.origin;
+  const isAllowedOrigin =
+    !origin ||
+    frontendOrigins === '*' ||
+    frontendOrigins.includes(origin);
+  if (isAllowedOrigin) {
+    res.setHeader(
+      'Access-Control-Allow-Origin',
+      frontendOrigins === '*' ? '*' : origin || '*'
+    );
+    res.setHeader('Vary', 'Origin');
+  }
   res.setHeader(
     'Access-Control-Allow-Methods',
     'OPTIONS, GET, POST, PUT, PATCH, DELETE'
@@ -34,6 +46,10 @@ app.use((req, res, next) => {
     return res.sendStatus(204);
   }
   next();
+});
+
+app.get('/health', (req, res) => {
+  res.json({ status: 'ok' });
 });
 
 const imagesPath = path.join(__dirname, 'images');
@@ -81,9 +97,11 @@ app.use((error, req, res, next) => {
 
 mongoose
   .connect(mongoUri)
-  .then(result => {
+  .then(() => {
     const server = app.listen(port);
-    const io = require('./socket').init(server);
+    const io = require('./socket').init(server, {
+      cors: { origin: frontendOrigins, methods: ['GET', 'POST'] }
+    });
     io.on('connection', socket => {
       console.log('Client connected');
     });

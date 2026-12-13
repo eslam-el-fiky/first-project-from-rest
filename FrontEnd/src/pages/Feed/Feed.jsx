@@ -1,6 +1,7 @@
 import React, { Component, Fragment } from 'react';
 import openSocket from 'socket.io-client';
 
+import { API_URL, SOCKET_URL } from '../../util/api';
 import Post from '../../components/Feed/Post/Post';
 import Button from '../../components/Button/Button';
 import FeedEdit from '../../components/Feed/FeedEdit/FeedEdit';
@@ -23,7 +24,7 @@ class Feed extends Component {
   };
 
   componentDidMount() {
-    fetch('http://localhost:8080/auth/status', {
+    fetch(`${API_URL}/auth/status`, {
       headers: {
         Authorization: 'Bearer ' + this.props.token
       }
@@ -40,8 +41,8 @@ class Feed extends Component {
       .catch(this.catchError);
 
     this.loadPosts();
-    const socket = openSocket('http://localhost:8080');
-    socket.on('posts', data => {
+    this.socket = openSocket(SOCKET_URL);
+    this.socket.on('posts', data => {
       if (data.action === 'create') {
         this.addPost(data.post);
       } else if (data.action === 'update') {
@@ -50,6 +51,10 @@ class Feed extends Component {
         this.loadPosts();
       }
     });
+  }
+
+  componentWillUnmount() {
+    this.socket?.disconnect();
   }
 
   addPost = post => {
@@ -94,7 +99,7 @@ class Feed extends Component {
       page--;
       this.setState({ postPage: page });
     }
-    fetch('http://localhost:8080/feed/posts?page=' + page, {
+    fetch(`${API_URL}/feed/posts?page=${page}`, {
       headers: {
         Authorization: 'Bearer ' + this.props.token
       }
@@ -122,7 +127,7 @@ class Feed extends Component {
 
   statusUpdateHandler = event => {
     event.preventDefault();
-    fetch('http://localhost:8080/auth/status', {
+    fetch(`${API_URL}/auth/status`, {
       method: 'PATCH',
       headers: {
         Authorization: 'Bearer ' + this.props.token,
@@ -171,10 +176,10 @@ class Feed extends Component {
     formData.append('title', postData.title);
     formData.append('content', postData.content);
     formData.append('image', postData.image);
-    let url = 'http://localhost:8080/feed/post';
+    let url = `${API_URL}/feed/post`;
     let method = 'POST';
     if (this.state.editPost) {
-      url = 'http://localhost:8080/feed/post/' + this.state.editPost._id;
+      url = `${API_URL}/feed/post/${this.state.editPost._id}`;
       method = 'PUT';
     }
 
@@ -216,7 +221,7 @@ class Feed extends Component {
 
   deletePostHandler = postId => {
     this.setState({ postsLoading: true });
-    fetch('http://localhost:8080/feed/post/' + postId, {
+    fetch(`${API_URL}/feed/post/${postId}`, {
       method: 'DELETE',
       headers: {
         Authorization: 'Bearer ' + this.props.token
