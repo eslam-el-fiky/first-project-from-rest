@@ -95,15 +95,19 @@ app.use((error, req, res, next) => {
   res.status(status).json({ message: message, data: data });
 });
 
-mongoose
-  .connect(mongoUri)
-  .then(() => {
-    const server = app.listen(port);
-    const io = require('./socket').init(server, {
-      cors: { origin: frontendOrigins, methods: ['GET', 'POST'] }
-    });
-    io.on('connection', socket => {
-      console.log('Client connected');
-    });
-  })
-  .catch(err => console.log(err));
+async function startServer() {
+  await mongoose.connect(mongoUri);
+  const server = app.listen(port);
+  const io = require('./socket').init(server, {
+    cors: { origin: frontendOrigins, methods: ['GET', 'POST'] }
+  });
+  io.on('connection', socket => {
+    console.log('Client connected');
+  });
+}
+
+if (require.main === module) {
+  startServer().catch(err => console.log(err));
+}
+
+module.exports = app;
