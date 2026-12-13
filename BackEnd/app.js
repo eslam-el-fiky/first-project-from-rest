@@ -10,7 +10,10 @@ const feedRoutes = require('./routes/feed');
 const authRoutes = require('./routes/auth');
 
 const app = express();
-const mongoUri = process.env.MONGODB_URI;
+const mongoUri =
+  process.env.MONGODB_URI ||
+  process.env.mongodb_url ||
+  process.env.MONGODB_URL;
 const jwtSecret = process.env.JWT_SECRET;
 const port = process.env.PORT || 8080;
 const frontendOrigins = process.env.FRONTEND_URL
@@ -46,7 +49,11 @@ app.get('/health', (req, res) => {
   res.json({
     status: 'ok',
     database: dbStates[mongoose.connection.readyState] || 'unknown',
-    mongoConfigured: Boolean(process.env.MONGODB_URI),
+    mongoConfigured: Boolean(
+      process.env.MONGODB_URI ||
+      process.env.mongodb_url ||
+      process.env.MONGODB_URL
+    ),
     jwtConfigured: Boolean(process.env.JWT_SECRET)
   });
 });

@@ -8,15 +8,20 @@ module.exports = async function handler(request, response) {
     return app(request, response);
   }
 
+  const mongoUri =
+    process.env.MONGODB_URI ||
+    process.env.mongodb_url ||
+    process.env.MONGODB_URL;
+
   if (mongoose.connection.readyState !== 1) {
-    if (!process.env.MONGODB_URI) {
+    if (!mongoUri) {
       return response.status(503).json({
         status: 'error',
         reason: 'MONGODB_URI is not configured'
       });
     }
     try {
-      connection ||= mongoose.connect(process.env.MONGODB_URI);
+      connection ||= mongoose.connect(mongoUri);
       await connection;
     } catch (error) {
       console.error('MongoDB connection failed:', error.name || 'UnknownError');
